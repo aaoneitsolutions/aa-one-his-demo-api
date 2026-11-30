@@ -16,7 +16,10 @@ const modules = {
   Observation: ['ER or short-stay monitoring', 'Admission decision pending', 'Post-procedure monitoring', 'Discharge or convert to linked inpatient encounter'],
   Clinical: ['Open synthetic encounter', 'Draft clinical note', 'Sign and amend workflow', 'Allergy and safety context'],
   'Clinical Coding': ['Search versioned ICD-10 diagnosis codes', 'Search versioned RVS procedure codes', 'Apply codes to an encounter', 'Audit coding changes'],
-  Diagnostics: ['Create diagnostic order', 'Manual result entry', 'Register attachment metadata', 'Quarantine and scan status'],
+  Laboratory: ['Laboratory orders and specimen collection', 'Manual result entry and verification', 'Reference ranges and critical results', 'Laboratory quality and attachment tracking'],
+  Radiology: ['X-ray, CT, MRI and ultrasound orders', 'Scheduling and modality worklists', 'Manual report entry and verification', 'Radiology attachments and final reports'],
+  'Physical Therapy': ['Therapy referral and evaluation', 'Treatment plan and session notes', 'Attendance and progress tracking', 'Charge capture and discharge goals'],
+  Dialysis: ['Dialysis referral and scheduling', 'Pre-, intra- and post-treatment observations', 'Access and treatment record', 'Charge capture and safety review'],
   Inpatient: ['Formal admission and attending service', 'Bed assignment and transfer', 'Emergency-to-inpatient linked conversion', 'Discharge safety gates'],
   Pharmacy: ['Medication orders', 'Allergy checks', 'Dispensing queue', 'Administration matching'],
   Inventory: ['Stock on hand', 'Lot and expiry review', 'Controlled deductions', 'Reorder alerts'],
@@ -40,6 +43,10 @@ function show(name) {
     openFees.textContent = 'Open professional fees & doctor settlements';
     openFees.addEventListener('click', () => location.href = 'provider-settlements.html');
     content.prepend(openFees);
+    const openBills = document.createElement('button');
+    openBills.textContent = 'View synthetic sample bills';
+    openBills.addEventListener('click', () => location.href = 'demo-bills.html');
+    content.prepend(openBills);
   }
   if (name === 'Reports') {
     const openReports = document.createElement('button');
@@ -60,7 +67,7 @@ function show(name) {
     openCoding.addEventListener('click', () => location.href = 'coding.html');
     content.prepend(openCoding);
   }
-  if (name === 'Patients' || name === 'Outpatient' || name === 'Emergency' || name === 'Inpatient' || name === 'Diagnostics') {
+  if (name === 'Patients' || name === 'Outpatient' || name === 'Emergency' || name === 'Inpatient' || name === 'Laboratory' || name === 'Radiology' || name === 'Physical Therapy' || name === 'Dialysis') {
     const openIntake = document.createElement('button');
     openIntake.textContent = 'Open patient registration & intake';
     openIntake.addEventListener('click', () => location.href = 'intake.html');
