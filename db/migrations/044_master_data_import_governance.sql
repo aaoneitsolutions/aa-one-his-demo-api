@@ -1,0 +1,6 @@
+BEGIN;
+INSERT INTO platform.schema_migration(version,description) VALUES('044','master data import governance') ON CONFLICT DO NOTHING;
+INSERT INTO platform.permission(code,resource,action) VALUES('master_data.read','master_data','read'),('master_data.manage','master_data','manage') ON CONFLICT(code) DO NOTHING;
+CREATE TABLE IF NOT EXISTS master_data.import_batch(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),facility_id uuid NOT NULL REFERENCES platform.facility(id),scheme varchar(30) NOT NULL CHECK(scheme IN('ICD10','RVS','SERVICE','DIAGNOSTIC','ROOM')),version varchar(80) NOT NULL,status varchar(20) NOT NULL DEFAULT 'staged' CHECK(status IN('staged','validated','approved','active','rolled_back','rejected')),source_reference text,rows_json jsonb NOT NULL DEFAULT '[]',errors_json jsonb NOT NULL DEFAULT '[]',row_count integer NOT NULL DEFAULT 0,error_count integer NOT NULL DEFAULT 0,duplicate_count integer NOT NULL DEFAULT 0,created_by uuid NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),approved_by uuid,approved_at timestamptz,UNIQUE(facility_id,scheme,version));
+INSERT INTO platform.role_permission(role_id,permission_id) SELECT r.id,p.id FROM platform.role r CROSS JOIN platform.permission p WHERE r.code IN('HIS_SUPER_ADMIN','HIS_FACILITY_ADMIN') AND p.code IN('master_data.read','master_data.manage') ON CONFLICT DO NOTHING;
+COMMIT;

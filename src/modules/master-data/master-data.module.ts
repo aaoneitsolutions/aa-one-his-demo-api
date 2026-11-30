@@ -1,0 +1,2 @@
+import { Module } from '@nestjs/common';import { MasterDataController } from './master-data.controller.js';import { MasterDataService } from './master-data.service.js';import { DevelopmentContextGuard } from '../../common/context/development-context.guard.js';import { PermissionGuard } from '../../common/permissions/permission.guard.js';
+@Module({controllers:[MasterDataController],providers:[MasterDataService,DevelopmentContextGuard,PermissionGuard]}) export class MasterDataModule{}

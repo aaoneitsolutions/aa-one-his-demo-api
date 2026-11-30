@@ -1,0 +1,17 @@
+const demo={
+  ICD10:[['J06.9','Acute upper respiratory infection, unspecified'],['I10','Essential (primary) hypertension'],['K35.80','Acute appendicitis, unspecified'],['Q43.1','Hirschsprung disease']],
+  RVS:[['99203','New patient office/outpatient visit'],['71020','Radiologic examination, chest'],['80053','Comprehensive metabolic panel'],['44625','Closure of enterostomy with resection and anastomosis']],
+  services:[['CONSULT-GEN','General consultation','₱800.00'],['ROOM-PRIVATE','Private room / day','₱4,000.00'],['OR-BASE','Operating room base charge','₱20,000.00'],['NURSING-01','Nursing service','₱500.00']],
+  diagnostics:[['LAB-CBC','Complete blood count','Laboratory'],['LAB-URINALYSIS','Urinalysis','Laboratory'],['RAD-XRAY-CHEST','Chest X-ray','Radiology'],['RAD-CT-HEAD','CT scan — head','Radiology']],
+  rooms:[['WARD','General ward','₱1,500/day'],['SEMI-PRIVATE','Semi-private room','₱2,500/day'],['PRIVATE','Private room','₱4,000/day']]
+};
+function addDemo(title,rows,columns){const host=document.querySelector('.workspace .cards');const article=document.createElement('article');article.className='card';article.innerHTML=`<b>${title}</b><span>Synthetic demonstration entries — not an official or complete catalogue.</span><table><thead><tr>${columns.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;host.append(article)}
+document.querySelectorAll('input[data-catalog]').forEach(input=>input.addEventListener('change',()=>{const status=input.parentElement.querySelector('.file-status');const file=input.files?.[0];status.textContent=file?`${file.name} staged for validation — approval required`:'No file staged'}));
+addDemo('Synthetic ICD‑10 sample',demo.ICD10,['Code','Description']);addDemo('Synthetic RVS sample',demo.RVS,['Code','Description']);addDemo('Synthetic service charge master',demo.services,['Code','Service','Demo rate']);addDemo('Synthetic diagnostics catalogue',demo.diagnostics,['Code','Service','Department']);addDemo('Synthetic room rates',demo.rooms,['Code','Room type','Demo rate']);
+const panels={
+ 'Open charge-master setup':['Charge master','Services, supplies, medicines, operating room and professional-fee items are configured here.','Ready for facility-approved rates.'],
+ 'Open diagnostics setup':['Diagnostics catalogue','Laboratory, X-ray, CT, MRI, ultrasound and other diagnostic services.','Manual result and attachment requirements are enabled.'],
+ 'Open room-rate setup':['Room and accommodation rates','Room type, bed class, daily rate and effective date configuration.','Demo rates shown; approval required before billing.'],
+ 'Open payer mappings':['PhilHealth and HMO mappings','Payer, benefit package, case-rate and service mapping configuration.','PhilHealth/RVS mapping requires current circular verification.']
+};
+document.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{const p=panels[button.textContent.trim()];if(!p)return;const old=document.querySelector('#setup-panel');if(old)old.remove();const panel=document.createElement('article');panel.id='setup-panel';panel.className='card';panel.innerHTML=`<b>${p[0]}</b><span>${p[1]}</span><p><strong>Status:</strong> ${p[2]}</p><button type="button" id="close-setup">Close panel</button>`;document.querySelector('main').append(panel);document.querySelector('#close-setup').onclick=()=>panel.remove();panel.scrollIntoView({behavior:'smooth'})}));

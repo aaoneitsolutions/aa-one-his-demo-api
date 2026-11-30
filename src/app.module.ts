@@ -23,6 +23,7 @@ import { SoaModule } from './modules/soa/soa.module.js';
 import { RecordsModule } from './modules/records/records.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { AdministrationModule } from './modules/administration/administration.module.js';
+import { MasterDataModule } from './modules/master-data/master-data.module.js';
 
-@Module({ imports: [DatabaseModule, MonitoringModule, AuthModule, FacilityModule, PatientModule, EncounterModule, QmsModule, ClinicalModule, InpatientModule, PharmacyModule, InventoryModule, BillingModule, ClaimsModule, SharingModule, ControlModule, ResilienceModule, AssuranceModule, SecurityModule, OperationsModule, ReadinessModule, SoaModule, RecordsModule, ReportsModule, AdministrationModule] })
+@Module({ imports: [DatabaseModule, MonitoringModule, AuthModule, FacilityModule, PatientModule, EncounterModule, QmsModule, ClinicalModule, InpatientModule, PharmacyModule, InventoryModule, BillingModule, ClaimsModule, SharingModule, ControlModule, ResilienceModule, AssuranceModule, SecurityModule, OperationsModule, ReadinessModule, SoaModule, RecordsModule, ReportsModule, AdministrationModule, MasterDataModule] })
 export class AppModule {}

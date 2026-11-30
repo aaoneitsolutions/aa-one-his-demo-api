@@ -75,3 +75,14 @@
 - Added protected `GET /api/v1/facilities/:facilityId/reports/summary` endpoint.
 - Added reports.read/reports.export permissions and migration 040.
 - Added audit evidence for report views and PostgreSQL aggregates for patient, encounter, diagnostics, inpatient, billing, and doctor revenue views.
+
+## Hosted dashboard deployment — 2026-11-30
+
+- Published the complete v4.6 dashboard prototype to the existing `aa-one-his-demo` Vercel project.
+- Updated the hosted prototype API base to the Render API while retaining the prior Vercel deployment as rollback fallback.
+
+## 2026-11-30 — Synthetic billing journeys
+
+- Added migration 046 for two end-to-end synthetic demonstrations: OPD/diagnostics and inpatient appendectomy.
+- Included sample ICD-10/RVS coding, clinical notes, accommodation, charges, invoices, PhilHealth and HMO coverage, and claim snapshots.
+- Added professional-fee and income-share provider settlement tables with synthetic employed and visiting-doctor examples.

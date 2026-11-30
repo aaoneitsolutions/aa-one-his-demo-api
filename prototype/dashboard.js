@@ -15,6 +15,7 @@ const modules = {
   Emergency: ['Rapid or unidentified-patient registration', 'Triage, acuity and immediate treatment', 'Emergency diagnostics and observation', 'Disposition: discharge, admit, transfer or other outcome'],
   Observation: ['ER or short-stay monitoring', 'Admission decision pending', 'Post-procedure monitoring', 'Discharge or convert to linked inpatient encounter'],
   Clinical: ['Open synthetic encounter', 'Draft clinical note', 'Sign and amend workflow', 'Allergy and safety context'],
+  'Clinical Coding': ['Search versioned ICD-10 diagnosis codes', 'Search versioned RVS procedure codes', 'Apply codes to an encounter', 'Audit coding changes'],
   Diagnostics: ['Create diagnostic order', 'Manual result entry', 'Register attachment metadata', 'Quarantine and scan status'],
   Inpatient: ['Formal admission and attending service', 'Bed assignment and transfer', 'Emergency-to-inpatient linked conversion', 'Discharge safety gates'],
   Pharmacy: ['Medication orders', 'Allergy checks', 'Dispensing queue', 'Administration matching'],
@@ -23,7 +24,8 @@ const modules = {
   Reports: ['Patient-wise and visit-wise census', 'Laboratory and radiology activity', 'Inpatient, surgery and services utilization', 'Revenue and doctor-wise revenue'],
   Claims: ['Validate claim package', 'Versioned export', 'Not-submitted boundary', 'Synthetic issue queue'],
   Sharing: ['Consent registry', 'Authorized scope', 'Access evidence', 'Finance excluded'],
-  Administration: ['Hospital employee user accounts', 'Role assignment and permissions', 'MFA and sessions', 'Audit export', 'Licensing and support']
+  Administration: ['Hospital employee user accounts', 'Role assignment and permissions', 'MFA and sessions', 'Audit export', 'Licensing and support'],
+  'Master Data': ['ICD-10 and RVS catalogues', 'Services and charge master', 'Laboratory and radiology services', 'Room and accommodation rates', 'PhilHealth and HMO mappings']
 };
 const nav = document.querySelector('#nav'), content = document.querySelector('#module-content'), title = document.querySelector('#module-title'), crumb = document.querySelector('#current-module');
 function show(name) {
@@ -42,10 +44,17 @@ function show(name) {
     content.prepend(openReports);
   }
   if (name === 'Administration') { const b=document.createElement('button'); b.textContent='Open user and role administration'; b.addEventListener('click',()=>location.href='administration.html'); content.prepend(b); }
+  if (name === 'Master Data') { const b=document.createElement('button'); b.textContent='Open master data management'; b.addEventListener('click',()=>location.href='master-data.html'); content.prepend(b); }
   if (name === 'Clinical') {
     const note = document.createElement('p');
     note.textContent = 'Create an encounter through Patient Registration & Intake, then continue to Digital Forms & Clinical Records.';
     content.prepend(note);
+  }
+  if (name === 'Clinical Coding') {
+    const openCoding = document.createElement('button');
+    openCoding.textContent = 'Open ICD-10 / RVS coding catalog';
+    openCoding.addEventListener('click', () => location.href = 'coding.html');
+    content.prepend(openCoding);
   }
   if (name === 'Patients' || name === 'Outpatient' || name === 'Emergency' || name === 'Inpatient' || name === 'Diagnostics') {
     const openIntake = document.createElement('button');
