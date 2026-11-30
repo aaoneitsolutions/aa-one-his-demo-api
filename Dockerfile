@@ -14,5 +14,7 @@ ENV PORT=3000
 COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
+COPY db ./db
+COPY scripts/migrate.mjs ./scripts/migrate.mjs
 EXPOSE 3000
-CMD ["node", "dist/main.js"]
+CMD ["sh", "-c", "node scripts/migrate.mjs && node dist/main.js"]
