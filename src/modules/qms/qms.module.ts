@@ -1,0 +1,2 @@
+import { Module } from '@nestjs/common';import { QmsController } from './qms.controller.js';import { QmsService } from './qms.service.js';import { DevelopmentContextGuard } from '../../common/context/development-context.guard.js';import { PermissionGuard } from '../../common/permissions/permission.guard.js';import { IdempotencyService } from '../../common/idempotency/idempotency.service.js';
+@Module({controllers:[QmsController],providers:[QmsService,DevelopmentContextGuard,PermissionGuard,IdempotencyService]})export class QmsModule{}

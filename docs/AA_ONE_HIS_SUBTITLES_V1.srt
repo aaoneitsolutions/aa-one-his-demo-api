@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:05,000
+Healthcare moves faster when every team can see the same trusted workflow.
+
+2
+00:00:05,000 --> 00:00:10,000
+Introducing AA ONE HIS — a connected hospital information system for modern care teams.
+
+3
+00:00:10,000 --> 00:00:20,000
+From secure sign-in to patient registration, AA ONE HIS keeps the day moving in one calm workspace.
+
+4
+00:00:20,000 --> 00:00:35,000
+Follow the patient journey across outpatient, emergency, inpatient, diagnostics, pharmacy, billing, and management reporting.
+
+5
+00:00:35,000 --> 00:00:45,000
+Facility-scoped access, role-based controls, audit evidence, and LAN-first operations support dependable hospital work.
+
+6
+00:00:45,000 --> 00:00:55,000
+Built for hospital teams that need clarity, continuity, and confidence at every step.
+
+7
+00:00:55,000 --> 00:01:00,000
+AA ONE HIS. Transforming hospital management. Schedule your product demo today.

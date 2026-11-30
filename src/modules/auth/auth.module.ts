@@ -1,0 +1,2 @@
+import { Module } from '@nestjs/common';import { RateLimitGuard } from '../../common/security/rate-limit.guard.js';import { AuthController } from './auth.controller.js';import { AuthService } from './auth.service.js';import{MfaService}from'./mfa.service.js';
+@Module({controllers:[AuthController],providers:[AuthService,MfaService,RateLimitGuard],exports:[AuthService,MfaService]})export class AuthModule{}

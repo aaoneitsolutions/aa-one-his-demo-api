@@ -1,0 +1,35 @@
+groups:
+  - name: aaone-api
+    rules:
+      - alert: AAOneAPIUnavailable
+        expr: up{job="aaone-api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "AA ONE HIS API metrics endpoint is unavailable" }
+      - alert: AAOneAPIHighErrorRate
+        expr: sum(rate(aaone_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(aaone_http_requests_total[5m])), 0.001) > 0.05
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "AA ONE HIS API 5xx rate exceeds 5 percent" }
+      - alert: AAOneAPISlowAverage
+        expr: sum(rate(aaone_http_request_duration_seconds_sum[5m])) / clamp_min(sum(rate(aaone_http_request_duration_seconds_count[5m])), 0.001) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "AA ONE HIS average request duration exceeds one second" }
+      - alert: AAOneDatabasePoolWaiting
+        expr: aaone_db_pool_waiting > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "AA ONE HIS database pool has waiting requests" }
+  - name: aaone-postgresql
+    rules:
+      - alert: PostgreSQLPrimaryDown
+        expr: pg_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "AA ONE HIS PostgreSQL primary is unavailable" }
+      - alert: PostgreSQLReplicationLag
+        expr: pg_replication_lag > 60
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Standby replication lag exceeds 60 seconds" }

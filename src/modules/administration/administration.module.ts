@@ -1,0 +1,2 @@
+import { Module } from '@nestjs/common';import { AdministrationController } from './administration.controller.js';import { AdministrationService } from './administration.service.js';import { DevelopmentContextGuard } from '../../common/context/development-context.guard.js';import { PermissionGuard } from '../../common/permissions/permission.guard.js';
+@Module({controllers:[AdministrationController],providers:[AdministrationService,DevelopmentContextGuard,PermissionGuard]}) export class AdministrationModule{}

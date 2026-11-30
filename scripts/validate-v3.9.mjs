@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const controller=await readFile(new URL('../src/modules/readiness/readiness.controller.ts',import.meta.url),'utf8');
+const service=await readFile(new URL('../src/modules/readiness/readiness.service.ts',import.meta.url),'utf8');
+for(const domain of ['soa','yakap','fhsis','telemedicine','interoperability']) assert.match(controller,new RegExp(domain));
+assert.match(controller,/UseGuards\(DevelopmentContextGuard, PermissionGuard\)/);
+assert.equal((controller.match(/@RequirePermission/g)||[]).length,5);
+assert.match(service,/externalOperationEnabled: false/);
+assert.doesNotMatch(controller,/@Post|@Put|@Patch|@Delete/);
+console.log('v3.9 candidate API safety validation passed');

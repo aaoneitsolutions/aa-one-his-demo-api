@@ -1,0 +1,3 @@
+import assert from'node:assert/strict';import{readFile}from'node:fs/promises';
+const [main,controller,login,dashboard]=await Promise.all(['../src/main.ts','../src/modules/auth/auth.controller.ts','../prototype/app.js','../prototype/dashboard.js'].map(p=>readFile(new URL(p,import.meta.url),'utf8')));
+assert.match(main,/express\.static/);assert.match(main,/connect-src 'self'/);assert.match(controller,/@Get\('session'\)/);assert.match(login,/\/auth\/login/);assert.match(login,/sessionStorage\.setItem\('aaone\.accessToken'/);assert.doesNotMatch(login,/AAOne-Demo-2026!/);assert.match(dashboard,/\/auth\/session/);assert.match(dashboard,/\/auth\/logout/);assert.doesNotMatch(dashboard,/aaone\.demo\.session/);console.log('v4.1 integrated login validation passed');

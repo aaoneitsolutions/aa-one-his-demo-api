@@ -1,0 +1,11 @@
+import { Body,Controller,Get,Headers,Inject,Post,Req,UnauthorizedException,UseGuards } from '@nestjs/common';
+import type { Request } from 'express';import type{Pool}from'pg';
+import { CurrentContext } from '../../common/context/context.decorator.js';import { DevelopmentContextGuard } from '../../common/context/development-context.guard.js';import type { RequestContext } from '../../common/context/request-context.js';import{PG_POOL}from'../../common/database/database.module.js';import { RateLimitGuard } from '../../common/security/rate-limit.guard.js';import { AuthService } from './auth.service.js';import { MfaService } from './mfa.service.js';
+@Controller('auth') export class AuthController {
+ constructor(private readonly service:AuthService,private readonly mfa:MfaService,@Inject(PG_POOL)private readonly pool:Pool){}
+ @Get('session') @UseGuards(DevelopmentContextGuard) async session(@CurrentContext()context:RequestContext){const result=await this.pool.query(`SELECT u.id,u.username,u.display_name,f.id facility_id,f.facility_code,f.legal_name FROM platform.app_user u JOIN platform.facility f ON f.id=u.facility_id WHERE u.id=$1 AND f.id=$2 AND u.status='active'`,[context.userId,context.facilityId]);if(!result.rowCount)throw new UnauthorizedException('Invalid session');const r=result.rows[0];return{user:{id:r.id,username:r.username,displayName:r.display_name},facility:{id:r.facility_id,code:r.facility_code,legalName:r.legal_name},mfaLevel:context.mfaLevel};}
+ @Post('login') @UseGuards(RateLimitGuard) login(@Body()body:unknown,@Req()req:Request,@Headers('x-correlation-id')correlation?:string){return this.service.login(body,req.ip,req.header('user-agent'),correlation);}
+ @Post('logout') logout(@Headers('authorization')authorization:string|undefined,@Headers('x-correlation-id')correlation?:string){return this.service.logout(authorization,correlation);}
+ @Post('mfa/challenge') @UseGuards(RateLimitGuard) challenge(@Headers('authorization')authorization:string|undefined,@Headers('x-correlation-id')correlation?:string){return this.mfa.challenge(authorization,correlation);}
+ @Post('mfa/step-up') @UseGuards(RateLimitGuard) stepUp(@Headers('authorization')authorization:string|undefined,@Headers('x-correlation-id')correlation:string|undefined,@Body()body:unknown){return this.mfa.stepUp(authorization,body,correlation);}
+}

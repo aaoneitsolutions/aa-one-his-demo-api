@@ -1,0 +1,463 @@
+openapi: 3.1.0
+info:
+  title: AA ONE HIS Core API
+  version: 2.3.0
+  description: Development contract using synthetic data only. Named-user authentication and database-backed permissions are implemented; production security validation remains required.
+servers:
+  - url: https://his.hospital.local/api/v1
+security:
+  - bearerAuth: []
+paths:
+  /health/live:
+    get: { security: [], operationId: liveness, responses: { '200': { description: Process is alive } } }
+  /health/ready:
+    get: { security: [], operationId: readiness, responses: { '200': { description: Database and schema are ready }, '503': { description: Not ready } } }
+  /internal/metrics:
+    get: { security: [], operationId: prometheusMetrics, responses: { '200': { description: Token-protected operational metrics }, '404': { description: Hidden when unauthorized } } }
+  /auth/login:
+    post:
+      security: []
+      operationId: login
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } }
+      responses:
+        '201': { description: Session issued, content: { application/json: { schema: { $ref: '#/components/schemas/LoginResponse' } } } }
+        '401': { description: Invalid credentials }
+  /auth/logout:
+    post:
+      operationId: logout
+      responses:
+        '201': { description: Session revoked }
+  /auth/mfa/challenge:
+    post:
+      operationId: createMfaChallenge
+      responses: { '201': { description: Short-lived session-bound MFA challenge issued }, '401': { description: Active session required } }
+  /auth/mfa/step-up:
+    post:
+      operationId: verifyMfaAssertion
+      responses: { '201': { description: Session elevated after verified non-replayed assertion }, '401': { description: Invalid assertion or challenge } }
+  /facilities/{facilityId}/patients:
+    get:
+      operationId: searchPatients
+      parameters:
+        - $ref: '#/components/parameters/FacilityId'
+        - { name: mrn, in: query, schema: { type: string, maxLength: 80 } }
+        - { name: familyName, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: givenName, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: birthDate, in: query, schema: { type: string, format: date } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        '200': { description: Facility-scoped patient matches }
+    post:
+      operationId: registerPatient
+      parameters:
+        - $ref: '#/components/parameters/FacilityId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterPatientRequest' }
+      responses:
+        '201': { description: Patient registered, content: { application/json: { schema: { $ref: '#/components/schemas/Patient' } } } }
+        '409': { description: Duplicate or concurrency conflict }
+  /facilities/{facilityId}/duplicate-cases:
+    get:
+      operationId: listDuplicateCases
+      parameters:
+        - $ref: '#/components/parameters/FacilityId'
+        - { name: status, in: query, schema: { type: string, enum: [open, resolved, dismissed], default: open } }
+      responses:
+        '200': { description: Facility-scoped duplicate review queue }
+  /facilities/{facilityId}/duplicate-cases/{caseId}/resolve:
+    post:
+      operationId: resolveDuplicateCase
+      parameters:
+        - $ref: '#/components/parameters/FacilityId'
+        - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ResolveDuplicateCaseRequest' } } }
+      responses:
+        '201': { description: Review recorded; patients are never automatically merged }
+  /facilities/{facilityId}/patients/{patientId}/encounters:
+    post:
+      operationId: createEncounter
+      parameters:
+        - $ref: '#/components/parameters/FacilityId'
+        - { name: patientId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreateEncounterRequest' } } }
+      responses:
+        '201': { description: Encounter created, content: { application/json: { schema: { $ref: '#/components/schemas/Encounter' } } } }
+  /facilities/{facilityId}/queue-tickets:
+    post:
+      operationId: issueQueueTicket
+      description: A pre-registration token does not require patientId or encounterId.
+      parameters:
+        - $ref: '#/components/parameters/FacilityId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/IssueQueueTicketRequest' } } }
+      responses:
+        '201': { description: Ticket issued, content: { application/json: { schema: { $ref: '#/components/schemas/QueueTicket' } } } }
+  /facilities/{facilityId}/encounters/{encounterId}/transitions:
+    post:
+      operationId: transitionEncounter
+      parameters:
+        - $ref: '#/components/parameters/FacilityId'
+        - { name: encounterId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EncounterTransitionRequest' } } }
+      responses:
+        '201': { description: Validated transition recorded }
+        '409': { description: Transition is not allowed from the current state }
+  /facilities/{facilityId}/queue-tickets/{ticketId}/actions:
+    post:
+      operationId: manageQueueTicket
+      parameters:
+        - $ref: '#/components/parameters/FacilityId'
+        - { name: ticketId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/QueueActionRequest' } } }
+      responses:
+        '201': { description: Queue action recorded }
+        '409': { description: Action is not allowed from the current state }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/notes:
+    post:
+      operationId: createClinicalNote
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateNoteRequest' } } } }
+      responses: { '201': { description: Draft clinical note created } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/notes/{noteId}/sign:
+    post:
+      operationId: signClinicalNote
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: noteId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [attestation], properties: { attestation: { type: string, maxLength: 300 } } } } } }
+      responses: { '201': { description: Draft note signed and made immutable } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/diagnostic-orders:
+    post:
+      operationId: createDiagnosticOrder
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateDiagnosticOrderRequest' } } } }
+      responses: { '201': { description: Diagnostic order created } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/diagnostic-orders/{orderId}/results:
+    post:
+      operationId: enterManualDiagnosticResult
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/EnterDiagnosticResultRequest' } } } }
+      responses: { '201': { description: Manual diagnostic result recorded } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/diagnostic-orders/{orderId}/results/{resultId}/attachments:
+    post:
+      operationId: registerDiagnosticAttachment
+      description: Registers validated metadata only. Binary transfer and malware scanning are external release dependencies.
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }, { name: resultId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RegisterAttachmentRequest' } } } }
+      responses: { '201': { description: Attachment metadata registered with pending scan status } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/diagnostic-orders/{orderId}/results/{resultId}:
+    get:
+      operationId: getDiagnosticResult
+      description: Storage keys are disclosed only for scanner-released attachments.
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }, { name: resultId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Diagnostic result and safe attachment metadata } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/diagnostic-orders/{orderId}/results/{resultId}/attachments/{attachmentId}/uploaded:
+    post:
+      operationId: confirmDiagnosticAttachmentUpload
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }, { name: resultId, in: path, required: true, schema: { type: string, format: uuid } }, { name: attachmentId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ConfirmUploadRequest' } } } }
+      responses: { '201': { description: Object integrity confirmed; unavailable pending scan } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/diagnostic-orders/{orderId}/results/{resultId}/attachments/{attachmentId}/scan:
+    post:
+      operationId: recordDiagnosticAttachmentScan
+      description: Restricted scanner callback; clean releases and rejected quarantines.
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }, { name: resultId, in: path, required: true, schema: { type: string, format: uuid } }, { name: attachmentId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ScanVerdictRequest' } } } }
+      responses: { '201': { description: Scanner verdict recorded } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/coding:
+    get:
+      operationId: listEncounterCoding
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }]
+      responses: { '200': { description: Version-pinned encounter diagnoses and procedures } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/coding/diagnoses:
+    post:
+      operationId: addEncounterDiagnosis
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddDiagnosisRequest' } } } }
+      responses: { '201': { description: ICD-10 diagnosis recorded against an approved licensed version } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/coding/procedures:
+    post:
+      operationId: addEncounterProcedure
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddProcedureRequest' } } } }
+      responses: { '201': { description: RVS procedure recorded against an approved licensed version } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/coding/{codingType}/{recordId}/entered-in-error:
+    post:
+      operationId: markEncounterCodingEnteredInError
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: codingType, in: path, required: true, schema: { type: string, enum: [diagnosis, procedure] } }, { name: recordId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 1000 } } } } } }
+      responses: { '201': { description: Coding record retained and marked entered in error } }
+  /facilities/{facilityId}/inpatient/beds:
+    get:
+      operationId: listInpatientBeds
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }]
+      responses: { '200': { description: Ward, room and bed occupancy view } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/inpatient-admission:
+    post:
+      operationId: admitInpatient
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AdmitRequest' } } } }
+      responses: { '201': { description: Inpatient admission created } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/inpatient-admission/{admissionId}/bed-assignments:
+    post:
+      operationId: assignOrTransferBed
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: admissionId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AssignBedRequest' } } } }
+      responses: { '201': { description: Bed assigned or transferred atomically }, '409': { description: Bed unavailable } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/inpatient-admission/{admissionId}/discharge-summary:
+    post:
+      operationId: createDischargeSummary
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: admissionId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DischargeSummaryRequest' } } } }
+      responses: { '201': { description: Draft discharge summary created } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/inpatient-admission/{admissionId}/discharge-summary/{summaryId}/sign:
+    post:
+      operationId: signDischargeSummary
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: admissionId, in: path, required: true, schema: { type: string, format: uuid } }, { name: summaryId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [attestation], properties: { attestation: { type: string, maxLength: 300 } } } } } }
+      responses: { '201': { description: Discharge summary signed and content protected } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/inpatient-admission/{admissionId}/discharge:
+    post:
+      operationId: dischargeInpatient
+      parameters: [{ $ref: '#/components/parameters/FacilityId' }, { $ref: '#/components/parameters/PatientId' }, { $ref: '#/components/parameters/EncounterId' }, { name: admissionId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [disposition], properties: { disposition: { type: string, maxLength: 100 } } } } } }
+      responses: { '201': { description: Admission and encounter discharged; bed moved to cleaning } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/medications:
+    get: { operationId: listMedicationOrders, responses: { '200': { description: Encounter medication orders } } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/medications/allergies:
+    post: { operationId: recordMedicationAllergy, responses: { '201': { description: Medication allergy recorded } } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/medications/orders:
+    post: { operationId: createMedicationOrder, responses: { '201': { description: Allergy-checked medication order created } } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/medications/orders/{orderId}/dispenses:
+    post: { operationId: dispenseMedication, responses: { '201': { description: Medication dispensed within ordered quantity } } }
+  /facilities/{facilityId}/patients/{patientId}/encounters/{encounterId}/medications/orders/{orderId}/administrations:
+    post: { operationId: recordMedicationAdministration, responses: { '201': { description: Administration recorded after order-match checks } } }
+  /facilities/{facilityId}/billing/patients/{patientId}/encounters/{encounterId}/charges:
+    post: { operationId: createCharge, responses: { '201': { description: Facility-scoped charge created } } }
+  /facilities/{facilityId}/billing/patients/{patientId}/invoices:
+    get: { operationId: listPatientInvoices, responses: { '200': { description: Patient invoices } } }
+    post: { operationId: issueInvoice, responses: { '201': { description: Invoice issued from unbilled charges } } }
+  /facilities/{facilityId}/billing/invoices/{invoiceId}/payments:
+    post: { operationId: postPayment, responses: { '201': { description: Payment and receipt number posted } } }
+  /facilities/{facilityId}/billing/payments/{paymentId}/refunds:
+    post: { operationId: processRefund, responses: { '201': { description: Approved refund processed } } }
+  /facilities/{facilityId}/claims/patients/{patientId}/coverage:
+    post: { operationId: recordCoverage, responses: { '201': { description: Coverage recorded for verification } } }
+  /facilities/{facilityId}/claims/patients/{patientId}/encounters/{encounterId}:
+    post: { operationId: prepareClaim, responses: { '201': { description: Claim snapshot prepared } } }
+  /facilities/{facilityId}/claims/{claimId}/validate:
+    post: { operationId: validateClaim, responses: { '201': { description: Claim validation findings recorded } } }
+  /facilities/{facilityId}/claims/{claimId}/export:
+    post: { operationId: exportClaimPackage, responses: { '201': { description: Non-submitted draft package exported } } }
+  /facilities/{facilityId}/sharing/patients/{patientId}/consents:
+    post: { operationId: createSharingConsent, responses: { '201': { description: Scoped inter-facility consent created } } }
+  /facilities/{facilityId}/sharing/patients/{patientId}/consents/{consentId}/revoke:
+    post: { operationId: revokeSharingConsent, responses: { '201': { description: Consent revoked immediately } } }
+  /facilities/{facilityId}/sharing/consents/{consentId}/clinical-summary:
+    get: { operationId: readConsentedClinicalSummary, responses: { '200': { description: Consent-filtered clinical data without financial records } } }
+  /facilities/{facilityId}/control/installations:
+    post: { operationId: registerInstallation, responses: { '201': { description: Installation identity registered } } }
+  /facilities/{facilityId}/control/installations/{installationId}/licenses:
+    get: { operationId: listLicenses, responses: { '200': { description: License activation history } } }
+    post: { operationId: activateSignedLicense, responses: { '201': { description: Cryptographically verified license activated } } }
+  /facilities/{facilityId}/control/installations/{installationId}/support-sessions:
+    post: { operationId: requestSupportSession, responses: { '201': { description: Time-limited support session requested } } }
+  /facilities/{facilityId}/control/support-sessions/{sessionId}/approve:
+    post: { operationId: approveSupportSession, responses: { '201': { description: Support session approved by another user } } }
+  /facilities/{facilityId}/control/support-sessions/{sessionId}/close:
+    post: { operationId: closeSupportSession, responses: { '201': { description: Support session closed } } }
+  /facilities/{facilityId}/control/support-sessions/{sessionId}/open:
+    post: { operationId: openApprovedSupportSession, responses: { '201': { description: Approved unexpired support session opened } } }
+  /facilities/{facilityId}/resilience/backup-runs:
+    post: { operationId: recordBackupRun, responses: { '201': { description: Backup evidence recorded } } }
+  /facilities/{facilityId}/resilience/restore-verifications:
+    post: { operationId: recordRestoreVerification, responses: { '201': { description: Isolated restore verification recorded } } }
+  /facilities/{facilityId}/resilience/failover-events:
+    post: { operationId: recordFailoverEvent, responses: { '201': { description: Approved failover evidence recorded } } }
+  /facilities/{facilityId}/resilience/status:
+    get: { operationId: getResilienceEvidence, responses: { '200': { description: Recent backup restore and failover evidence } } }
+  /facilities/{facilityId}/assurance/acceptance-runs:
+    post: { operationId: startAcceptanceRun, responses: { '201': { description: Synthetic-data acceptance run started } } }
+  /facilities/{facilityId}/assurance/acceptance-runs/{runId}/complete:
+    post: { operationId: completeAcceptanceRun, responses: { '201': { description: Acceptance run completed } } }
+  /facilities/{facilityId}/assurance/acceptance-results:
+    post: { operationId: recordAcceptanceResult, responses: { '201': { description: Traceable acceptance evidence recorded } } }
+  /facilities/{facilityId}/assurance/clinical-hazards:
+    post: { operationId: recordClinicalHazard, responses: { '201': { description: Clinical safety hazard recorded } } }
+  /facilities/{facilityId}/assurance/release-decisions:
+    post: { operationId: recordReleaseDecision, responses: { '201': { description: Independently authorized release decision recorded } } }
+  /facilities/{facilityId}/assurance/status:
+    get: { operationId: getAssuranceStatus, responses: { '200': { description: Acceptance safety and release evidence } } }
+  /facilities/{facilityId}/security/emergency-access:
+    post: { operationId: requestEmergencyAccess, responses: { '201': { description: MFA-protected emergency access request recorded } } }
+  /facilities/{facilityId}/security/emergency-access/{requestId}/decision:
+    post: { operationId: decideEmergencyAccess, responses: { '201': { description: Independently approved or rejected emergency request } } }
+  /facilities/{facilityId}/security/audit-exports:
+    post: { operationId: requestAuditExport, responses: { '201': { description: MFA-protected audit export requested } } }
+  /facilities/{facilityId}/security/audit-exports/{jobId}/decision:
+    post: { operationId: decideAuditExport, responses: { '201': { description: Independently approved or rejected audit export } } }
+  /facilities/{facilityId}/security/status:
+    get: { operationId: getSecurityEvidence, responses: { '200': { description: Emergency-access and audit-export evidence } } }
+  /facilities/{facilityId}/identity/actions:
+    post: { operationId: requestIdentityAction, responses: { '201': { description: MFA level 2 identity action requested } } }
+  /facilities/{facilityId}/identity/actions/{requestId}/decision:
+    post: { operationId: decideIdentityAction, responses: { '201': { description: Independently approved identity action applied or rejected } } }
+  /facilities/{facilityId}/operations/incidents:
+    get: { operationId: listOperationalIncidents, responses: { '200': { description: Facility-scoped incidents } } }
+    post: { operationId: declareOperationalIncident, responses: { '201': { description: Incident declared } } }
+  /facilities/{facilityId}/operations/incidents/{incidentId}/transitions:
+    post: { operationId: transitionOperationalIncident, responses: { '201': { description: Valid incident transition recorded } } }
+  /facilities/{facilityId}/operations/incidents/{incidentId}/reviews:
+    post: { operationId: recordPostIncidentReview, responses: { '201': { description: Independently reviewed post-incident analysis recorded } } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: opaque-session-token }
+  parameters:
+    FacilityId: { name: facilityId, in: path, required: true, schema: { type: string, format: uuid } }
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+    PatientId: { name: patientId, in: path, required: true, schema: { type: string, format: uuid } }
+    EncounterId: { name: encounterId, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    LoginRequest:
+      type: object
+      required: [facilityCode, username, password]
+      properties:
+        facilityCode: { type: string, maxLength: 30 }
+        username: { type: string, maxLength: 160 }
+        password: { type: string, minLength: 1, maxLength: 256, writeOnly: true }
+    LoginResponse:
+      type: object
+      required: [accessToken, tokenType, expiresAt, user]
+      properties:
+        accessToken: { type: string, writeOnly: true }
+        tokenType: { const: Bearer }
+        expiresAt: { type: string, format: date-time }
+        user: { type: object, additionalProperties: true }
+    RegisterPatientRequest:
+      type: object
+      required: [familyName, givenName]
+      properties:
+        familyName: { type: string, minLength: 1, maxLength: 120 }
+        givenName: { type: string, minLength: 1, maxLength: 120 }
+        middleName: { type: [string, 'null'], maxLength: 120 }
+        birthDate: { type: [string, 'null'], format: date }
+        sexAtBirth: { type: [string, 'null'], enum: [female, male, intersex, unknown, not_recorded, null] }
+    Patient:
+      type: object
+      required: [id, facilityId, mrn, status, rowVersion]
+      properties:
+        id: { type: string, format: uuid }
+        facilityId: { type: string, format: uuid }
+        mrn: { type: string }
+        status: { type: string, enum: [active, merged, inactive, deceased] }
+        rowVersion: { type: integer, minimum: 1 }
+    CreateEncounterRequest:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [OPD, ER, INPATIENT, DIAGNOSTIC, OTHER] }
+    Encounter:
+      type: object
+      required: [id, facilityId, patientId, encounterNo, type, status, startedAt]
+      properties:
+        id: { type: string, format: uuid }
+        facilityId: { type: string, format: uuid }
+        patientId: { type: string, format: uuid }
+        encounterNo: { type: string }
+        type: { type: string }
+        status: { type: string }
+        startedAt: { type: string, format: date-time }
+    IssueQueueTicketRequest:
+      type: object
+      required: [serviceCode]
+      properties:
+        serviceCode: { type: string, minLength: 1, maxLength: 40 }
+        priorityCode: { type: string, default: ordinary }
+        patientId: { type: [string, 'null'], format: uuid }
+    QueueTicket:
+      type: object
+      required: [id, publicToken, status, issuedAt]
+      properties:
+        id: { type: string, format: uuid }
+        publicToken: { type: string }
+        status: { type: string }
+        issuedAt: { type: string, format: date-time }
+    ResolveDuplicateCaseRequest:
+      type: object
+      required: [resolution]
+      properties:
+        resolution: { type: string, enum: [confirmed_duplicate, not_duplicate, needs_more_information] }
+        notes: { type: string, maxLength: 2000 }
+    EncounterTransitionRequest:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [activate, hold, resume, complete, cancel, entered_in_error] }
+        reason: { type: string, maxLength: 1000 }
+    QueueActionRequest:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [call, serve, complete, hold, resume, transfer, cancel, no_show] }
+        counterLocationId: { type: string, format: uuid }
+        targetServiceCode: { type: string, maxLength: 40 }
+        reason: { type: string, maxLength: 1000 }
+    CreateNoteRequest:
+      type: object
+      required: [noteType, title, content]
+      properties: { noteType: { type: string, maxLength: 40 }, title: { type: string, maxLength: 160 }, content: { type: string, maxLength: 50000 } }
+    CreateDiagnosticOrderRequest:
+      type: object
+      required: [serviceCode]
+      properties: { serviceCode: { type: string, maxLength: 40 }, priority: { type: string, enum: [routine, urgent, stat] }, clinicalIndication: { type: string } }
+    EnterDiagnosticResultRequest:
+      type: object
+      required: [resultText]
+      properties: { resultText: { type: string, maxLength: 50000 }, interpretation: { type: string }, status: { type: string, enum: [preliminary, final, corrected] }, correctionReason: { type: string } }
+    RegisterAttachmentRequest:
+      type: object
+      required: [filename, mediaType, byteSize, sha256]
+      properties: { filename: { type: string, maxLength: 255 }, mediaType: { type: string, enum: [application/pdf, image/jpeg, image/png] }, byteSize: { type: integer, minimum: 1, maximum: 26214400 }, sha256: { type: string, pattern: '^[0-9a-fA-F]{64}$' } }
+    ConfirmUploadRequest:
+      type: object
+      required: [sha256, objectVersion]
+      properties: { sha256: { type: string, pattern: '^[0-9a-fA-F]{64}$' }, objectVersion: { type: string, maxLength: 200 } }
+    ScanVerdictRequest:
+      type: object
+      required: [verdict, scanner]
+      properties: { verdict: { type: string, enum: [clean, rejected] }, scanner: { type: string, maxLength: 100 }, reason: { type: string, maxLength: 1000 } }
+    AddDiagnosisRequest:
+      type: object
+      required: [conceptId, diagnosisType]
+      properties: { conceptId: { type: string, format: uuid }, diagnosisType: { type: string, enum: [principal, secondary, provisional] }, rank: { type: integer, minimum: 1, maximum: 99 }, onsetDate: { type: string, format: date } }
+    AddProcedureRequest:
+      type: object
+      required: [conceptId, performedAt]
+      properties: { conceptId: { type: string, format: uuid }, performedAt: { type: string, format: date-time } }
+    AdmitRequest:
+      type: object
+      required: [admissionType, attendingUserId]
+      properties: { admissionType: { type: string, enum: [elective, emergency, transfer] }, attendingUserId: { type: string, format: uuid } }
+    AssignBedRequest:
+      type: object
+      required: [bedId]
+      properties: { bedId: { type: string, format: uuid }, reason: { type: string, maxLength: 1000 } }
+    DischargeSummaryRequest:
+      type: object
+      required: [hospitalCourse, dischargeCondition, followUpPlan]
+      properties: { hospitalCourse: { type: string, maxLength: 50000 }, dischargeCondition: { type: string, maxLength: 5000 }, followUpPlan: { type: string, maxLength: 10000 } }

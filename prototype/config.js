@@ -1,0 +1,1 @@
+window.AAONE_CONFIG=Object.freeze({mode:'integrated-synthetic-demo',apiBase:'/api/v1'});if(location.pathname.endsWith('/intake.html')){const s=document.createElement('script');s.src='psgc-loader.js';document.head.append(s)}

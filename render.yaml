@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: aa-one-his-demo-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health/live
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 3000
+      - key: ALLOW_DEV_HEADER_AUTH
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_HOURS
+        value: "8"
+      - key: MONITORING_TOKEN
+        sync: false

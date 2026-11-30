@@ -1,0 +1,3 @@
+import assert from'node:assert/strict';import{readFile}from'node:fs/promises';
+const [m,c,s]=await Promise.all(['../db/migrations/036_soa_transaction_workflow.sql','../src/modules/soa/soa.controller.ts','../src/modules/soa/soa.service.ts'].map(p=>readFile(new URL(p,import.meta.url),'utf8')));
+assert.match(m,/protect_final_soa/);assert.match(m,/soa_payment_allocation/);assert.match(c,/UseGuards\(DevelopmentContextGuard,PermissionGuard\)/);for(const p of ['billing.soa.create','billing.soa.read','billing.soa.finalize','cashier.payment.post'])assert.match(c,new RegExp(p.replaceAll('.','\\.')));assert.match(s,/writeEvidence/);assert.match(s,/IdempotencyService/);console.log('v4.0 SOA workflow validation passed');

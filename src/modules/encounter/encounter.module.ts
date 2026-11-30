@@ -1,0 +1,2 @@
+import { Module } from '@nestjs/common';import { EncounterController } from './encounter.controller.js';import { EncounterService } from './encounter.service.js';import { DevelopmentContextGuard } from '../../common/context/development-context.guard.js';import { PermissionGuard } from '../../common/permissions/permission.guard.js';import { IdempotencyService } from '../../common/idempotency/idempotency.service.js';
+@Module({controllers:[EncounterController],providers:[EncounterService,DevelopmentContextGuard,PermissionGuard,IdempotencyService]})export class EncounterModule{}
