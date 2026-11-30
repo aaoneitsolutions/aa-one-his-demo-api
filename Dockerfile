@@ -16,5 +16,6 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY db ./db
 COPY scripts/migrate.mjs ./scripts/migrate.mjs
+COPY scripts/create-synthetic-demo-user.mjs ./scripts/create-synthetic-demo-user.mjs
 EXPOSE 3000
-CMD ["sh", "-c", "node scripts/migrate.mjs && node dist/main.js"]
+CMD ["sh", "-c", "node scripts/migrate.mjs && (test \"$ALLOW_SYNTHETIC_DEMO_SEED\" = \"true\" && node scripts/create-synthetic-demo-user.mjs || true) && node dist/main.js"]
