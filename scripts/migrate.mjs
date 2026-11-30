@@ -19,10 +19,8 @@ try {
         continue;
       }
     }
-    await client.query('BEGIN');
     await client.query(sql);
     await client.query('UPDATE platform.schema_migration SET checksum_sha256=$1 WHERE version=$2', [checksum, version]);
-    await client.query('COMMIT');
     console.log(`Applied migration ${version}`);
   }
 } finally { client.release(); await pool.end(); }
