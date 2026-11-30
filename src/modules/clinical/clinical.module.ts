@@ -4,6 +4,6 @@ import { ClinicalService } from './clinical.service.js';
 import { DevelopmentContextGuard } from '../../common/context/development-context.guard.js';
 import { PermissionGuard } from '../../common/permissions/permission.guard.js';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service.js';
-import { CodingController } from './coding.controller.js';import { CodingService } from './coding.service.js';
-@Module({controllers:[ClinicalController,CodingController],providers:[ClinicalService,CodingService,DevelopmentContextGuard,PermissionGuard,IdempotencyService]})
+import { CodingController,CodingCatalogController } from './coding.controller.js';import { CodingService } from './coding.service.js';
+@Module({controllers:[ClinicalController,CodingController,CodingCatalogController],providers:[ClinicalService,CodingService,DevelopmentContextGuard,PermissionGuard,IdempotencyService]})
 export class ClinicalModule{}
