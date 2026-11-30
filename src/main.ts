@@ -5,7 +5,11 @@ import express from 'express';
 import { join } from 'node:path';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { cors: false });
+  const allowedOrigins = (process.env.CORS_ORIGIN ?? 'https://aa-one-his-demo.vercel.app')
+    .split(',').map((value) => value.trim()).filter(Boolean);
+  const app = await NestFactory.create(AppModule, {
+    cors: { origin: allowedOrigins, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], credentials: false },
+  });
   app.getHttpAdapter().getInstance().disable('x-powered-by');
   const uiHeaders=(res:any)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");};
   app.use(express.static(join(process.cwd(),'prototype'),{index:'index.html',setHeaders:uiHeaders}));
