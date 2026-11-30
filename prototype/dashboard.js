@@ -65,6 +65,10 @@ function show(name) {
     openIntake.textContent = 'Open patient registration & intake';
     openIntake.addEventListener('click', () => location.href = 'intake.html');
     content.prepend(openIntake);
+    const openChart = document.createElement('button');
+    openChart.textContent = 'View synthetic patient chart examples';
+    openChart.addEventListener('click', () => location.href = 'demo-chart.html');
+    content.prepend(openChart);
   }
   if (name === 'YAKAP Readiness') {
     const openYakap = document.createElement('button');
