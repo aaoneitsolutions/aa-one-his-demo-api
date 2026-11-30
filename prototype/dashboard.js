@@ -36,6 +36,10 @@ function show(name) {
     openSoa.textContent = 'View printable synthetic SOA';
     openSoa.addEventListener('click', () => location.href = 'soa.html');
     content.prepend(openSoa);
+    const openFees = document.createElement('button');
+    openFees.textContent = 'Open professional fees & doctor settlements';
+    openFees.addEventListener('click', () => location.href = 'provider-settlements.html');
+    content.prepend(openFees);
   }
   if (name === 'Reports') {
     const openReports = document.createElement('button');
