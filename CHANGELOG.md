@@ -87,3 +87,4 @@
 - Included sample ICD-10/RVS coding, clinical notes, accommodation, charges, invoices, PhilHealth and HMO coverage, and claim snapshots.
 - Added professional-fee and income-share provider settlement tables with synthetic employed and visiting-doctor examples.
 - Added final synthetic SOA snapshots for the OPD and inpatient journeys so the printable SOA screen has demonstration statements.
+- Added synthetic physician assessments, nursing notes, diagnostic orders/results, pre-op, intra-op, recovery-room, post-op and discharge documentation.

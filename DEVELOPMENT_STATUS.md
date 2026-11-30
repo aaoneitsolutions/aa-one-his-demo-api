@@ -44,6 +44,7 @@ Implemented persisted care-workflow reconstruction, encounter-history selection,
 - Seeds synthetic patients, encounters, ICD-10/RVS coding, signed clinical notes, ward/room/bed assignment, charges, invoices, PhilHealth/HMO coverage and claim snapshots.
 - All values are demonstration-only and must not be used for reimbursement or clinical care.
 - Added migration 047 for hospital-employed, visiting and income-share provider profiles, professional-fee allocation and period settlement snapshots.
+- Added migration 049 with linked synthetic clinical chart and perioperative documentation for the OPD and inpatient journeys.
 
 - Imported the attached PSA PSGC Q3 2026 publication data into the versioned master-data store: 18 regions, 82 provinces, 1,642 city/municipality records, and 42,010 barangays.
 - Added facility-scoped PSGC lookup API and registration cascading selectors for province, city/municipality, and barangay; the UI retains a safe static fallback when the API is unavailable.
