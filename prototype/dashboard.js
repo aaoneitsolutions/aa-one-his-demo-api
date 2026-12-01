@@ -74,7 +74,7 @@ function show(name) {
   if (name === 'Patients' || name === 'Outpatient' || name === 'Emergency' || name === 'Inpatient' || name === 'Laboratory' || name === 'Radiology' || name === 'Physical Therapy' || name === 'Dialysis') {
     const openVisits = document.createElement('button');
     openVisits.textContent = 'Open visit-wise patient register';
-    openVisits.addEventListener('click', () => location.href = 'visits.html');
+    openVisits.addEventListener('click', () => location.href = name === 'Inpatient' ? 'visits.html?view=ipd' : name === 'Outpatient' ? 'visits.html?view=outpatient' : 'visits.html');
     content.prepend(openVisits);
     const openIntake = document.createElement('button');
     openIntake.textContent = 'Open patient registration & intake';
