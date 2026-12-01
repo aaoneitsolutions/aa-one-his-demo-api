@@ -27,7 +27,8 @@ BEGIN
   SELECT id INTO p1 FROM patient.patient WHERE facility_id=f AND mrn='DEMO-OPD-0001';
   INSERT INTO patient.patient_name(patient_id,family,given,middle)
     SELECT p1,'Santos','Maria','Luz' WHERE NOT EXISTS (SELECT 1 FROM patient.patient_name WHERE patient_id=p1 AND family='Santos' AND given='Maria');
-  UPDATE patient.patient SET philhealth_no='PH-DEMO-0001',hmo_name='Maxicare (Synthetic)',hmo_member_no='HMO-DEMO-0001' WHERE id=p1;
+  INSERT INTO patient.registration_profile(patient_id,facility_id) VALUES (p1,f) ON CONFLICT (patient_id) DO NOTHING;
+  UPDATE patient.registration_profile SET philhealth_no='PH-DEMO-0001',hmo_name='Maxicare (Synthetic)',hmo_member_no='HMO-DEMO-0001' WHERE patient_id=p1;
 
   INSERT INTO patient.patient(facility_id,mrn,birth_date,sex_at_birth,created_by)
     VALUES(f,'DEMO-IPD-0001','1985-09-02','male',u)
@@ -35,7 +36,8 @@ BEGIN
   SELECT id INTO p2 FROM patient.patient WHERE facility_id=f AND mrn='DEMO-IPD-0001';
   INSERT INTO patient.patient_name(patient_id,family,given,middle)
     SELECT p2,'Cruz','Daniel','Reyes' WHERE NOT EXISTS (SELECT 1 FROM patient.patient_name WHERE patient_id=p2 AND family='Cruz' AND given='Daniel');
-  UPDATE patient.patient SET philhealth_no='PH-DEMO-0002',hmo_name='Intellicare (Synthetic)',hmo_member_no='HMO-DEMO-0002' WHERE id=p2;
+  INSERT INTO patient.registration_profile(patient_id,facility_id) VALUES (p2,f) ON CONFLICT (patient_id) DO NOTHING;
+  UPDATE patient.registration_profile SET philhealth_no='PH-DEMO-0002',hmo_name='Intellicare (Synthetic)',hmo_member_no='HMO-DEMO-0002' WHERE patient_id=p2;
 
   INSERT INTO encounter.encounter(facility_id,patient_id,encounter_no,encounter_type,status,started_at,ended_at)
     VALUES(f,p1,'DEMO-OPD-2026-0001','OPD','completed','2026-11-30 08:30+08','2026-11-30 10:00+08')
@@ -46,8 +48,8 @@ BEGIN
     ON CONFLICT(facility_id,encounter_no) DO NOTHING;
   SELECT id INTO e2 FROM encounter.encounter WHERE facility_id=f AND encounter_no='DEMO-IPD-2026-0001';
 
-  SELECT id INTO cv_icd FROM master_data.code_version v JOIN master_data.code_system s ON s.id=v.code_system_id WHERE s.coding_scheme='ICD10' AND v.version='DEMO-2026' LIMIT 1;
-  SELECT id INTO cv_rvs FROM master_data.code_version v JOIN master_data.code_system s ON s.id=v.code_system_id WHERE s.coding_scheme='RVS' AND v.version='DEMO-2026' LIMIT 1;
+  SELECT v.id INTO cv_icd FROM master_data.code_version v JOIN master_data.code_system s ON s.id=v.code_system_id WHERE s.coding_scheme='ICD10' AND v.version='DEMO-2026' LIMIT 1;
+  SELECT v.id INTO cv_rvs FROM master_data.code_version v JOIN master_data.code_system s ON s.id=v.code_system_id WHERE s.coding_scheme='RVS' AND v.version='DEMO-2026' LIMIT 1;
   SELECT id INTO cx FROM master_data.concept WHERE code_version_id=cv_icd AND code='J06.9';
   IF cx IS NOT NULL AND NOT EXISTS (SELECT 1 FROM clinical.encounter_diagnosis WHERE encounter_id=e1 AND diagnosis_type='principal') THEN
     INSERT INTO clinical.encounter_diagnosis(facility_id,patient_id,encounter_id,concept_id,code_version_id,code_snapshot,display_snapshot,diagnosis_type,coded_by)
@@ -64,11 +66,11 @@ BEGIN
       SELECT f,p2,e2,cx,cv_rvs,'44625','Appendectomy procedure (synthetic RVS example)','2026-11-27 09:00+08',u;
   END IF;
 
-  INSERT INTO clinical.note(facility_id,patient_id,encounter_id,note_type,title,content_text,status,authored_by,signed_by,signed_at)
-    SELECT f,p1,e1,'progress','OPD consultation note','Synthetic demonstration: cough and fever for two days; oral hydration and follow-up advice provided.','signed',u,u,'2026-11-30 09:45+08'
+  INSERT INTO clinical.note(facility_id,patient_id,encounter_id,note_type,title,content_text,status,authored_by,signed_by,signed_at,attestation,signed_content_sha256)
+    SELECT f,p1,e1,'progress','OPD consultation note','Synthetic demonstration: cough and fever for two days; oral hydration and follow-up advice provided.','signed',u,u,'2026-11-30 09:45+08','Synthetic demo attestation','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
     WHERE NOT EXISTS (SELECT 1 FROM clinical.note WHERE encounter_id=e1 AND title='OPD consultation note');
-  INSERT INTO clinical.note(facility_id,patient_id,encounter_id,note_type,title,content_text,status,authored_by,signed_by,signed_at)
-    SELECT f,p2,e2,'operative','Surgery and discharge note','Synthetic demonstration: laparoscopic appendectomy completed without complication; discharge plan reviewed.','signed',u,u,'2026-11-30 10:30+08'
+  INSERT INTO clinical.note(facility_id,patient_id,encounter_id,note_type,title,content_text,status,authored_by,signed_by,signed_at,attestation,signed_content_sha256)
+    SELECT f,p2,e2,'operative','Surgery and discharge note','Synthetic demonstration: laparoscopic appendectomy completed without complication; discharge plan reviewed.','signed',u,u,'2026-11-30 10:30+08','Synthetic demo attestation','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
     WHERE NOT EXISTS (SELECT 1 FROM clinical.note WHERE encounter_id=e2 AND title='Surgery and discharge note');
 
   INSERT INTO inpatient.ward(facility_id,code,name) VALUES(f,'DEMO-SURG','Demo Surgical Ward') ON CONFLICT(facility_id,code) DO NOTHING;

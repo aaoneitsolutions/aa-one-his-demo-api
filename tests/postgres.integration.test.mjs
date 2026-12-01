@@ -35,10 +35,10 @@ integration('competing idempotency claims permit exactly one winner',async()=>{
   try{
     await first.query('BEGIN');await second.query('BEGIN');
     await first.query(`INSERT INTO platform.idempotency_record(facility_id,idempotency_key,operation,request_hash) VALUES($1,$2,'integration.concurrent',repeat('a',64))`,[facility,key]);
-    const competing=second.query(`INSERT INTO platform.idempotency_record(facility_id,idempotency_key,operation,request_hash) VALUES($1,$2,'integration.concurrent',repeat('b',64))`,[facility,key]);
+    const competing=second.query(`INSERT INTO platform.idempotency_record(facility_id,idempotency_key,operation,request_hash) VALUES($1,$2,'integration.concurrent',repeat('b',64))`,[facility,key]).then(()=>null).catch(error=>error);
     await new Promise(resolve=>setTimeout(resolve,100));
     await first.query('COMMIT');
-    await assert.rejects(competing,error=>error?.code==='23505');
+    const error=await competing;assert.equal(error?.code,'23505');
     await second.query('ROLLBACK');
     const count=await pool.query(`SELECT count(*)::int AS count FROM platform.idempotency_record WHERE facility_id=$1 AND idempotency_key=$2`,[facility,key]);
     assert.equal(count.rows[0].count,1);

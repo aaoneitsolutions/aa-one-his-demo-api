@@ -91,7 +91,7 @@ BEGIN
  SELECT f,v2,p2,e2,'PF-SURG','Surgeon professional fee',30000,13125,5000,11875,70,8312.50,3562.50,u
  WHERE NOT EXISTS (SELECT 1 FROM billing.professional_fee WHERE facility_id=f AND encounter_id=e2 AND fee_code='PF-SURG');
  INSERT INTO billing.provider_settlement(facility_id,provider_id,period_start,period_end,gross_fee_amount,provider_amount,hospital_amount,prepared_by)
- SELECT f,v2,'2026-11-01','2026-11-30',30000,8312.50,3562.50,u
+ SELECT f,v2,'2026-11-01','2026-11-30',30000,8312.50,21687.50,u
  WHERE NOT EXISTS (SELECT 1 FROM billing.provider_settlement WHERE facility_id=f AND provider_id=v2 AND period_start='2026-11-01');
 END $$;
 COMMIT;

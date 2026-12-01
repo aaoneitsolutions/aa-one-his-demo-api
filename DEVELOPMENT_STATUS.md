@@ -26,6 +26,12 @@
 - Broader clinical and operational module screens remain to be connected for the complete end-to-end hospital demonstration.
 - Live PhilHealth, DOH FHSIS, PHIE, or telemedicine-provider connectivity.
 - Government/payer certification, clinical validation, production qualification, and real-patient-data authorization.
+
+## v4.8 Clinic cloud pilot
+
+- Prepared `docs/CLINIC_CLOUD_DEPLOYMENT_PLAN_V1.md` and `docs/CLINIC_CLOUD_ONBOARDING_QUESTIONNAIRE.md`.
+- Recommended model: clinic-owned cloud account with an isolated tenant and AA ONE managed-service access under a written data-processing agreement.
+- Not yet validated: clinic requirements, cloud region/account ownership, privacy/legal review, restore evidence, uptime targets, and production authorization.
 ## Hosted full-dashboard deployment (2026-11-30)
 
 - The complete `prototype` dashboard is now configured for the Render API (`https://aa-one-his-demo-api.onrender.com/api/v1`) instead of the localhost API.
@@ -42,6 +48,13 @@ Implemented persisted care-workflow reconstruction, encounter-history selection,
 
 - Added migration 046 with idempotent OPD/diagnostics and inpatient/surgery journeys.
 - Seeds synthetic patients, encounters, ICD-10/RVS coding, signed clinical notes, ward/room/bed assignment, charges, invoices, PhilHealth/HMO coverage and claim snapshots.
+
+## v4.9 connected clinical-to-billing validation
+
+- Migrations 046–049 now apply successfully on the isolated Neon test branch.
+- Synthetic OPD, ER, inpatient/surgery and diagnostics scenarios seed repeatably, including signed clinical chart samples and peri-operative notes.
+- PostgreSQL integration suite passed 9/9 enabled concurrency, authorization, integrity, migration and assurance tests.
+- Demo administrator provisioning succeeds with the configured synthetic-only password policy.
 - All values are demonstration-only and must not be used for reimbursement or clinical care.
 - Added migration 047 for hospital-employed, visiting and income-share provider profiles, professional-fee allocation and period settlement snapshots.
 - Added migration 049 with linked synthetic clinical chart and perioperative documentation for the OPD and inpatient journeys.

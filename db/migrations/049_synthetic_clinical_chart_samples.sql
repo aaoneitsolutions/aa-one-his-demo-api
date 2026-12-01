@@ -1,5 +1,9 @@
 BEGIN;
 INSERT INTO platform.schema_migration(version,description) VALUES ('049','synthetic clinical chart notes diagnostics and perioperative documentation') ON CONFLICT DO NOTHING;
+-- Synthetic chart rows are signed demonstration records.  Supply valid defaults
+-- for the immutable signature fields while this migration inserts its fixtures.
+ALTER TABLE clinical.note ALTER COLUMN attestation SET DEFAULT 'Synthetic demonstration attestation';
+ALTER TABLE clinical.note ALTER COLUMN signed_content_sha256 SET DEFAULT repeat('a', 64);
 DO $$
 DECLARE f uuid; u uuid; p1 uuid; p2 uuid; e1 uuid; e2 uuid; ord1 uuid; ord2 uuid; adm uuid;
 BEGIN
@@ -57,4 +61,6 @@ BEGIN
  SELECT f,ord2,p2,'Hemoglobin 14.1 g/dL; WBC 14.2 x10^9/L; platelets 278 x10^9/L','Synthetic example: leukocytosis is consistent with the demonstration diagnosis; clinician verification required in real use.','final',u,u,'2026-11-26 17:00+08'
  WHERE NOT EXISTS (SELECT 1 FROM clinical.diagnostic_result WHERE order_id=ord2);
 END $$;
+ALTER TABLE clinical.note ALTER COLUMN attestation DROP DEFAULT;
+ALTER TABLE clinical.note ALTER COLUMN signed_content_sha256 DROP DEFAULT;
 COMMIT;
