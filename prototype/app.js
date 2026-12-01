@@ -1,4 +1,5 @@
 const password=document.querySelector('#password'),facility=document.querySelector('#facility'),message=document.querySelector('#message'),submit=document.querySelector('#submit'),status=document.querySelector('#network-status'),api=window.AAONE_CONFIG.apiBase;
+const footer=document.querySelector('footer');if(footer)footer.textContent='AAONE IT SOLUTIONS · AA ONE HIS synthetic demonstration';
 document.querySelector('#toggle').addEventListener('click',e=>{const show=password.type==='password';password.type=show?'text':'password';e.currentTarget.textContent=show?'Hide':'Show';e.currentTarget.setAttribute('aria-label',show?'Hide password':'Show password')});
 document.querySelector('#help').addEventListener('click',e=>{e.preventDefault();message.textContent='Contact the local AA ONE HIS demo administrator if the synthetic account is unavailable.'});
 const saved=localStorage.getItem('aaone.demo.facilityCode');if(saved)facility.value=saved;
