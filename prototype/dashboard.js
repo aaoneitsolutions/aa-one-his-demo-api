@@ -72,6 +72,10 @@ function show(name) {
     content.prepend(openCoding);
   }
   if (name === 'Patients' || name === 'Outpatient' || name === 'Emergency' || name === 'Inpatient' || name === 'Laboratory' || name === 'Radiology' || name === 'Physical Therapy' || name === 'Dialysis') {
+    const openVisits = document.createElement('button');
+    openVisits.textContent = 'Open visit-wise patient register';
+    openVisits.addEventListener('click', () => location.href = 'visits.html');
+    content.prepend(openVisits);
     const openIntake = document.createElement('button');
     openIntake.textContent = 'Open patient registration & intake';
     openIntake.addEventListener('click', () => location.href = 'intake.html');
