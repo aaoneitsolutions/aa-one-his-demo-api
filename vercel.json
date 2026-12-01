@@ -1,0 +1,4 @@
+{
+  "outputDirectory": "prototype",
+  "buildCommand": "pnpm run build"
+}
