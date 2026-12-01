@@ -47,10 +47,10 @@ function show(name) {
     openFees.textContent = 'Open professional fees & doctor settlements';
     openFees.addEventListener('click', () => location.href = 'provider-settlements.html');
     content.prepend(openFees);
-    const openBills = document.createElement('button');
-    openBills.textContent = 'View synthetic sample bills';
-    openBills.addEventListener('click', () => location.href = 'demo-bills.html');
-    content.prepend(openBills);
+    const openDemoBills = document.createElement('button');
+    openDemoBills.textContent = 'View synthetic sample bills';
+    openDemoBills.addEventListener('click', () => location.href = 'demo-bills.html');
+    content.prepend(openDemoBills);
   }
   if (name === 'Reports') {
     const openReports = document.createElement('button');
