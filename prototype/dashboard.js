@@ -35,6 +35,10 @@ function show(name) {
   title.textContent = name; crumb.textContent = name;
   content.innerHTML = modules[name].map((item, index) => `<div class="card"><b>${item}</b><span>${index === 0 ? 'Primary synthetic workflow' : 'Demonstration navigation only'}</span></div>`).join('');
   if (name === 'Billing') {
+    const openBills = document.createElement('button');
+    openBills.textContent = 'Open patient bill register';
+    openBills.addEventListener('click', () => location.href = 'bills.html');
+    content.prepend(openBills);
     const openSoa = document.createElement('button');
     openSoa.textContent = 'View printable synthetic SOA';
     openSoa.addEventListener('click', () => location.href = 'soa.html');
