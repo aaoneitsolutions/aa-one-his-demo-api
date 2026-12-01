@@ -10,3 +10,9 @@
 8. **v4.6.1 — Philippine master data:** completed for PSA PSGC Q3 2026 import, cascading registration address selectors, and HMO/company reference selections. Next recommended task is to run the guided client demo and capture UAT evidence.
 9. **v4.7 — Management reporting:** workspace and report catalogue preview completed; next increment will connect facility-scoped PostgreSQL queries, RBAC permissions, audit events, and scheduled/export formats.
 10. **v4.7.1 — User administration:** completed employee account creation, role listing/assignment, secure temporary credentials, and facility administration access controls.
+11. **v4.8 — Clinic cloud pilot:** onboarding package completed; next work is clinic-specific tenant provisioning, privacy/legal review, backup-restore test, and synthetic-data UAT before any live patient data.
+## v4.9 validation complete
+
+- Connected clinical-to-billing synthetic journeys and migrations 046–049 validated on an isolated Neon branch.
+- All 9 enabled PostgreSQL integration tests pass.
+- Remaining work is frontend/API deployment verification and hospital-specific approval of code, payer, service and tariff master data.

@@ -65,9 +65,9 @@ integration('competing cashier receipts preserve facility uniqueness',async()=>{
   try{
     await a.query('BEGIN');await b.query('BEGIN');
     await a.query(`INSERT INTO billing.payment(facility_id,patient_id,receipt_no,amount,method,received_by) VALUES($1,$2,$3,100,'cash',$4)`,[facility,patient,receipt,user]);
-    const competing=b.query(`INSERT INTO billing.payment(facility_id,patient_id,receipt_no,amount,method,received_by) VALUES($1,$2,$3,50,'cash',$4)`,[facility,patient,receipt,user]);
+    const competing=b.query(`INSERT INTO billing.payment(facility_id,patient_id,receipt_no,amount,method,received_by) VALUES($1,$2,$3,50,'cash',$4)`,[facility,patient,receipt,user]).then(()=>null).catch(error=>error);
     await new Promise(resolve=>setTimeout(resolve,100));await a.query('COMMIT');
-    await assert.rejects(competing,error=>error?.code==='23505');await b.query('ROLLBACK');
+    const error=await competing;assert.equal(error?.code,'23505');await b.query('ROLLBACK');
   }finally{await a.query('ROLLBACK').catch(()=>{});await b.query('ROLLBACK').catch(()=>{});a.release();b.release();}
 });
 
